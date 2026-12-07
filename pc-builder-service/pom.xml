@@ -20,10 +20,8 @@
 
     <artifactId>pc-builder-service</artifactId>
 
-    <!-- Once a Main exists, enable running it alongside the inventory:
     <properties>
         <exec.skip>false</exec.skip>
         <exec.mainClass>reivajh06.kata5.Main</exec.mainClass>
     </properties>
-    -->
 </project>
