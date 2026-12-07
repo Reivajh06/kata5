@@ -14,7 +14,7 @@ A Java PC builder split into two services, each running as a group of replicas t
 
 ![Tests](https://img.shields.io/badge/tests-13_passing-brightgreen?style=flat-square)
 ![Verification](https://img.shields.io/badge/verify.sh-all_checks_passing-brightgreen?style=flat-square)
-[![Repetition](https://img.shields.io/badge/repetition-1_of_3-orange?style=flat-square)](#repetition-history)
+[![Repetition](https://img.shields.io/badge/repetition-2_of_3-orange?style=flat-square)](#repetition-history)
 
 [Quick start](#build-and-run) · [Architecture](#architecture-and-design-decisions) · [Verification](#verification-and-tests) · [Limitations](#current-scope-and-limitations)
 
@@ -38,6 +38,9 @@ A Java PC builder split into two services, each running as a group of replicas t
 ## Objective
 
 NGINX is the single entry point. Each public route sends its requests to a different group of replicas, defined by its own `upstream` block. The replicas register themselves in **Consul** with an HTTP health check, and NGINX discovers them at runtime through Consul's **DNS SRV** records. When replicas are stopped or added, the distribution changes **without editing the configuration or reloading NGINX**, while the client keeps using the same URLs.
+
+> [!NOTE]
+> This README documents **repetition 2**, on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It repeats the same deployment with the same upstreams, and its variation is the **public port**: NGINX now listens on `8082` instead of `8081`.
 
 The domain is a simple PC builder, split into two services:
 
@@ -100,7 +103,7 @@ Once the containers are up:
 
 | Page | URL |
 | --- | --- |
-| 🖥️ Frontend (through NGINX) | http://localhost:8081 |
+| 🖥️ Frontend (through NGINX) | http://localhost:8082 |
 | 🧭 Consul UI | http://localhost:8500 |
 
 The published ports can be changed without editing any file, for example `PUBLIC_PORT=9090 CONSUL_PORT=9500 docker compose up -d`.
@@ -130,7 +133,7 @@ This starts both services from the parent project (inventory on `5000`, builder 
 
 | Component | Port | Published on the host |
 | --- | :-: | :-: |
-| NGINX | `80` | `8081` (`PUBLIC_PORT`) |
+| NGINX | `80` | `8082` (`PUBLIC_PORT`) |
 | Consul HTTP API and UI | `8500` | `8500` (`CONSUL_PORT`) |
 | Consul DNS | `8600` | No |
 | inventory replicas | `5000` | No |
@@ -138,7 +141,7 @@ This starts both services from the parent project (inventory on `5000`, builder 
 
 ```mermaid
 flowchart LR
-    Client["Browser / verify.sh"] -->|":8081"| NGINX
+    Client["Browser / verify.sh"] -->|":8082"| NGINX
     NGINX -->|"/api/inventory/"| Inv["inventory replicas"]
     NGINX -->|"/api/evaluate"| Bld["builder replicas"]
     NGINX -. "DNS SRV queries (:8600)" .-> Consul[(Consul)]
@@ -313,35 +316,35 @@ Output recorded on **7 December 2026**:
 ```text
 == 1. Distribution (12 requests per route)
             6 inventory-08e37aab0288
-            6 inventory-4bdb4a4ff888
+            6 inventory-f86b27aa7e82
 PASS  inventory: 2 replicas, all requests answered, same result on every replica
-            6 builder-27afd45339b7
-            6 builder-7d2340db8075
+            6 builder-007bdc3b972d
+            6 builder-048320caf4cf
 PASS  builder: 2 replicas, all requests answered, same result on every replica
 == 2. Stopping an inventory replica
-      stopped inventory-4bdb4a4ff888
-      traffic moved off inventory-4bdb4a4ff888 after 2s
-           12 inventory-08e37aab0288
+      stopped inventory-08e37aab0288
+      traffic moved off inventory-08e37aab0288 after 3s
+           12 inventory-f86b27aa7e82
 PASS  inventory: 1 replicas, all requests answered, same result on every replica
-            6 builder-27afd45339b7
-            6 builder-7d2340db8075
+            6 builder-007bdc3b972d
+            6 builder-048320caf4cf
 PASS  builder: 2 replicas, all requests answered, same result on every replica
 == 3. Adding a new inventory replica
-      new replica receiving requests after 9s
-            6 inventory-08e37aab0288
+      new replica receiving requests after 4s
+            6 inventory-351ebaded735
             6 inventory-f86b27aa7e82
 PASS  inventory: 2 replicas, all requests answered, same result on every replica
 == All checks passed
 ```
 
-| Change | Reflected after | Why |
-| --- | :-: | --- |
-| Replica stopped | ~2 s | The replica deregisters on shutdown. While NGINX still has it cached, `proxy_connect_timeout 1s` sends requests to the other replica, so none fail. |
-| Replica added | ~9 s | Container startup, the first passing health check, and the DNS cache expiring (`valid=5s`). |
+| Change | Repetition 1 | Repetition 2 | Why |
+| --- | :-: | :-: | --- |
+| Replica stopped | 2 s | 3 s | The replica deregisters on shutdown. While NGINX still has it cached, `proxy_connect_timeout 1s` sends requests to the other replica, so none fail. |
+| Replica added | 9 s | 4 s | Container startup, the first passing health check, and the DNS cache expiring (`valid=5s`). The time depends on where the new replica lands in the 5 s health check and DNS cache cycles, so it varies between runs, up to about 10 s. |
 
 ### Visual verification
 
-The frontend at http://localhost:8081 shows, for each service, a bar split by replica with a **Send 10 requests** button, and a live list of the latest requests with the replica that answered each one. Stopping or adding replicas while the page is open shows the split changing.
+The frontend at http://localhost:8082 shows, for each service, a bar split by replica with a **Send 10 requests** button, and a live list of the latest requests with the replica that answered each one. Stopping or adding replicas while the page is open shows the split changing.
 
 <details>
 <summary><b>Manual verification commands</b></summary>
@@ -350,8 +353,8 @@ The frontend at http://localhost:8081 shows, for each service, a bar split by re
 
 ```shell
 # Distribution: which replica answered each request
-for i in $(seq 10); do curl -s -D - -o /dev/null localhost:8081/api/inventory/catalog | grep -i x-node; done | sort | uniq -c
-for i in $(seq 10); do curl -s -D - -o /dev/null -X POST --data '[]' localhost:8081/api/evaluate | grep -i x-node; done | sort | uniq -c
+for i in $(seq 10); do curl -s -D - -o /dev/null localhost:8082/api/inventory/catalog | grep -i x-node; done | sort | uniq -c
+for i in $(seq 10); do curl -s -D - -o /dev/null -X POST --data '[]' localhost:8082/api/evaluate | grep -i x-node; done | sort | uniq -c
 
 # Removal: stop a replica and repeat the loops
 docker compose ps inventory
@@ -373,6 +376,24 @@ Each SRV line is one healthy replica: priority, weight, port, and target, for ex
 
 ## Repetition history
 
+### Repetition 2
+
+Repetition 2 lives on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the public NGINX port. Its development can be followed through these commits:
+
+| Commit | Second-repetition milestone |
+| --- | --- |
+| `1bc7883` | Cleared the project to rebuild the deployment from scratch |
+| `934b95b` | Defined the parent POM and the module structure |
+| `c91bcc5` | Added the PC component domain model and sample inventory |
+| `2dd8455` | Created the shared Javalin service base with health check, `X-Node` header, and Consul registration |
+| `4bc89b1` | Implemented the inventory service catalog endpoint |
+| `f4687b3` | Implemented the builder service evaluate endpoint |
+| `e1713ef` | Added the Docker image and the Compose deployment with Consul |
+| `1fa7b3a` | Configured NGINX dynamic upstreams through Consul DNS SRV |
+| `de48033` | Added the frontend that shows which replica answers |
+| `44bf2f2` | Added the service tests and the kata verification script |
+| — | **Variation:** changed the public NGINX port from `8081` to `8082` in `compose.yaml` and `scripts/verify.sh` |
+
 ### Repetition 1
 
 Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0). Its development can be followed through these commits:
@@ -393,15 +414,15 @@ Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.
 | `4aec4c6` | Added the service tests and the kata verification script |
 | `f007393` | Added the README and returned `400` for malformed builds |
 
-Each finished repetition is marked with a tag. Open a tag to browse the code exactly as it was at the end of that repetition.
+Each finished repetition can be browsed exactly as it was at its end: repetition 1 through its tag, repetition 2 through its branch.
 
-| Repetition | Tag | Variation | Status |
+| Repetition | Tag or branch | Variation | Status |
 | :-: | :-: | --- | --- |
 | 1 | [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0) | — | ✅ Implemented and verified |
-| 2 | — | Pending | ⏳ Pending |
+| 2 | [`v2`](https://github.com/Reivajh06/kata5/tree/v2) | Public port `8081` → `8082` | ✅ Implemented and verified |
 | 3 | — | Pending | ⏳ Pending |
 
-Planned small variations, keeping the same upstreams: replica identifiers (`NODE_ID`) and the public port (`PUBLIC_PORT`).
+Planned variation for repetition 3, keeping the same upstreams: replica identifiers (`NODE_ID`).
 
 > [!IMPORTANT]
 > The assignment requires redoing the same deployment at least three times with the same upstreams, checking the distribution, the removal, and the addition of replicas in each repetition, and introducing only small variations.

@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BASE="http://localhost:${PUBLIC_PORT:-8081}"
+BASE="http://localhost:${PUBLIC_PORT:-8082}"
 REQUESTS=${REQUESTS:-12}
 TIMEOUT=${TIMEOUT:-60} # max seconds for Consul + DNS to reflect a replica change
 
