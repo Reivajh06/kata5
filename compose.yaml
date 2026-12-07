@@ -3,7 +3,7 @@ services:
     image: hashicorp/consul:1.20
     command: agent -dev -client=0.0.0.0
     ports:
-      - "${CONSUL_PORT:-8500}:8500" # UI: http://localhost:8500
+      - "${CONSUL_PORT:-8500}:8500" # UI: http://localghost:8500
     healthcheck:
       test: ["CMD", "consul", "members"]
       interval: 2s
@@ -41,6 +41,7 @@ services:
       - "${PUBLIC_PORT:-8081}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       consul:
         condition: service_healthy
