@@ -1,0 +1,47 @@
+package reivajh06.kata5.endpoints;
+
+import io.javalin.http.Context;
+import io.javalin.http.Handler;
+import org.jetbrains.annotations.NotNull;
+import reivajh06.kata5.ApiException;
+import reivajh06.kata5.Evaluation;
+import reivajh06.kata5.JsonHandler;
+import reivajh06.kata5.domain.model.Component;
+import reivajh06.kata5.domain.model.ComponentType;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class PostEvaluate implements Handler {
+
+	@Override
+	public void handle(@NotNull Context ctx) throws Exception {
+		List<Component> build;
+
+		try {
+			build = (List<Component>)JsonHandler.deserialize(ctx.body(), ArrayList.class);
+
+		} catch(Exception e) {
+			throw new ApiException("Failed to obtain pc build from request body %s".formatted(ctx.body()), e);
+		}
+
+		ctx.result(jsonEvaluation(build));
+	}
+
+	private String jsonEvaluation(List<Component> build) {
+		List<ComponentType> buildTypes = build.stream().map(Component::type).toList();
+
+		return JsonHandler.serialize(new Evaluation(
+				build.stream()
+						.mapToDouble(Component::price)
+						.sum(),
+				build.stream()
+						.collect(Collectors.toMap(Component::name, Component::incompatibleComponents)),
+				Arrays.stream(ComponentType.values())
+						.filter(t -> !buildTypes.contains(t))
+						.toList()
+		));
+	}
+}
