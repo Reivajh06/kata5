@@ -1,10 +1,9 @@
 package reivajh06.kata5.endpoints;
 
-import com.google.gson.JsonArray;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
+import io.javalin.http.HttpStatus;
 import org.jetbrains.annotations.NotNull;
-import reivajh06.kata5.ApiException;
 import reivajh06.kata5.Evaluation;
 import reivajh06.kata5.JsonHandler;
 import reivajh06.kata5.domain.model.Component;
@@ -12,6 +11,7 @@ import reivajh06.kata5.domain.model.ComponentType;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class PostEvaluate implements Handler {
@@ -24,7 +24,10 @@ public class PostEvaluate implements Handler {
 			build = Arrays.stream(JsonHandler.deserialize(ctx.body(), Component[].class)).toList();
 
 		} catch(Exception e) {
-			throw new ApiException("Failed to obtain pc build from request body %s".formatted(ctx.body()), e);
+			ctx.status(HttpStatus.BAD_REQUEST).result(JsonHandler.serialize(Map.of(
+					"error", "Build components are malformed or not correctly defined"
+			)));
+			return;
 		}
 
 		ctx.result(jsonEvaluation(build));
