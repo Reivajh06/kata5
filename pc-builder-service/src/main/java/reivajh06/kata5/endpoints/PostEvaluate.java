@@ -1,5 +1,6 @@
 package reivajh06.kata5.endpoints;
 
+import com.google.gson.JsonArray;
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
 import org.jetbrains.annotations.NotNull;
@@ -9,7 +10,6 @@ import reivajh06.kata5.JsonHandler;
 import reivajh06.kata5.domain.model.Component;
 import reivajh06.kata5.domain.model.ComponentType;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,7 +21,7 @@ public class PostEvaluate implements Handler {
 		List<Component> build;
 
 		try {
-			build = (List<Component>)JsonHandler.deserialize(ctx.body(), ArrayList.class);
+			build = Arrays.stream(JsonHandler.deserialize(ctx.body(), Component[].class)).toList();
 
 		} catch(Exception e) {
 			throw new ApiException("Failed to obtain pc build from request body %s".formatted(ctx.body()), e);
