@@ -7,7 +7,7 @@ import reivajh06.kata5.endpoints.PostEvaluate;
 public class JavalinPcBuilderApi extends JavalinServiceApi {
 
 	public JavalinPcBuilderApi(int port) {
-		super(port);
+		super(port, "builder");
 	}
 
 	protected void configureEndpoints(JavalinConfig config) {

@@ -10,7 +10,7 @@ public class JavalinInventoryApi extends JavalinServiceApi {
 	private final Inventory inventory;
 
 	public JavalinInventoryApi(int port, Inventory inventory) {
-		super(port);
+		super(port, "inventory");
 		this.inventory = inventory;
 	}
 
