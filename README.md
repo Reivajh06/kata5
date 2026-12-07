@@ -40,7 +40,7 @@ A Java PC builder split into two services, each running as a group of replicas t
 NGINX is the single entry point. Each public route sends its requests to a different group of replicas, defined by its own `upstream` block. The replicas register themselves in **Consul** with an HTTP health check, and NGINX discovers them at runtime through Consul's **DNS SRV** records. When replicas are stopped or added, the distribution changes **without editing the configuration or reloading NGINX**, while the client keeps using the same URLs.
 
 > [!NOTE]
-> This README documents **repetition 2**, on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It repeats the same deployment with the same upstreams, and its variation is the **public port**: NGINX now listens on `8082` instead of `8081`.
+> This README documents **repetition 2**, tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0). It repeats the same deployment with the same upstreams, and its variation is the **public port**: NGINX now listens on `8082` instead of `8081`.
 
 The domain is a simple PC builder, split into two services:
 
@@ -378,7 +378,7 @@ Each SRV line is one healthy replica: priority, weight, port, and target, for ex
 
 ### Repetition 2
 
-Repetition 2 lives on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the public NGINX port. Its development can be followed through these commits:
+Repetition 2 is tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0) and was developed on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the public NGINX port. Its development can be followed through these commits:
 
 | Commit | Second-repetition milestone |
 | --- | --- |
@@ -392,7 +392,7 @@ Repetition 2 lives on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) bra
 | `1fa7b3a` | Configured NGINX dynamic upstreams through Consul DNS SRV |
 | `de48033` | Added the frontend that shows which replica answers |
 | `44bf2f2` | Added the service tests and the kata verification script |
-| — | **Variation:** changed the public NGINX port from `8081` to `8082` in `compose.yaml` and `scripts/verify.sh` |
+| `661523f` | **Variation:** changed the public NGINX port from `8081` to `8082` in `compose.yaml` and `scripts/verify.sh` |
 
 ### Repetition 1
 
@@ -414,12 +414,12 @@ Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.
 | `4aec4c6` | Added the service tests and the kata verification script |
 | `f007393` | Added the README and returned `400` for malformed builds |
 
-Each finished repetition can be browsed exactly as it was at its end: repetition 1 through its tag, repetition 2 through its branch.
+Each finished repetition is marked with a tag. Open a tag to browse the code exactly as it was at the end of that repetition.
 
-| Repetition | Tag or branch | Variation | Status |
+| Repetition | Tag | Variation | Status |
 | :-: | :-: | --- | --- |
 | 1 | [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0) | — | ✅ Implemented and verified |
-| 2 | [`v2`](https://github.com/Reivajh06/kata5/tree/v2) | Public port `8081` → `8082` | ✅ Implemented and verified |
+| 2 | [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0) | Public port `8081` → `8082` | ✅ Implemented and verified |
 | 3 | — | Pending | ⏳ Pending |
 
 Planned variation for repetition 3, keeping the same upstreams: replica identifiers (`NODE_ID`).
