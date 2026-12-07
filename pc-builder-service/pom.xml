@@ -10,6 +10,14 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.reivajh06</groupId>
+            <artifactId>components-service</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
     <artifactId>pc-builder-service</artifactId>
 
     <!-- Once a Main exists, enable running it alongside the inventory:

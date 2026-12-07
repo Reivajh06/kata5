@@ -1,12 +1,11 @@
 package reivajh06.kata5;
 
-import reivajh06.kata5.adapters.javalin.JavalinInventoryApi;
-import reivajh06.kata5.ports.InventoryApi;
+import reivajh06.kata5.ports.ServiceApi;
 
 public class Main {
 
 	public static void main(String[] args) {
-		InventoryApi api = new JavalinInventoryApi(
+		ServiceApi api = new JavalinInventoryApi(
 				args.length == 1 ?
 						Integer.parseInt(args[0])
 						: 5000,

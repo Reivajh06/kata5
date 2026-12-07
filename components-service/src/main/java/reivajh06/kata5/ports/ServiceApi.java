@@ -1,6 +1,6 @@
 package reivajh06.kata5.ports;
 
-public interface InventoryApi {
+public interface ServiceApi {
 
 	void start();
 

@@ -1,4 +1,4 @@
-package reivajh06.kata5.adapters.javalin.endpoints;
+package reivajh06.kata5.endpoints;
 
 import io.javalin.http.Context;
 import io.javalin.http.Handler;
