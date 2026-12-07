@@ -12,9 +12,4 @@
 
     <artifactId>components-service</artifactId>
 
-    <properties>
-        <exec.skip>false</exec.skip>
-        <exec.mainClass>reivajh06.kata5.Main</exec.mainClass>
-    </properties>
-
 </project>
