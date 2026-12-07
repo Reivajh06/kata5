@@ -8,6 +8,6 @@ public record Component(
 		ComponentType type,
 		double price,
 		Dimension dimension,
-		List<Component> incompatibleComponents
+		List<String> incompatibleComponents
 ) {
 }

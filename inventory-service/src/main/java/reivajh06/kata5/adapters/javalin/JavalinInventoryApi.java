@@ -14,8 +14,8 @@ public class JavalinInventoryApi implements InventoryApi {
 
 	public JavalinInventoryApi(int port, Inventory inventory) {
 		this.port = port;
-		server = Javalin.create(this::configureEndpoints);
 		this.inventory = inventory;
+		server = Javalin.create(this::configureEndpoints);
 	}
 
 	private void configureEndpoints(JavalinConfig config) {
