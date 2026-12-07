@@ -12,6 +12,14 @@
 
     <artifactId>inventory-service</artifactId>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.reivajh06</groupId>
+            <artifactId>components-service</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+    </dependencies>
+
     <properties>
         <exec.skip>false</exec.skip>
         <exec.mainClass>reivajh06.kata5.Main</exec.mainClass>

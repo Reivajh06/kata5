@@ -12,6 +12,7 @@
     <modules>
         <module>inventory-service</module>
         <module>pc-builder-service</module>
+        <module>components-service</module>
     </modules>
 
     <dependencies>
