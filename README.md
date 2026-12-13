@@ -40,7 +40,7 @@ A Java PC builder split into two services, each running as a group of replicas t
 NGINX is the single entry point. Each public route sends its requests to a different group of replicas, defined by its own `upstream` block. The replicas register themselves in **Consul** with an HTTP health check, and NGINX discovers them at runtime through Consul's **DNS SRV** records. When replicas are stopped or added, the distribution changes **without editing the configuration or reloading NGINX**, while the client keeps using the same URLs.
 
 > [!NOTE]
-> This README documents **repetition 3**, tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0). It repeats the same deployment with the same upstreams, and its variation is the **routing key**: the public path prefixes that pick each upstream are now `/inventory/` and `/builder/` instead of `/api/inventory/` and `/api/evaluate`.
+> This README documents **repetition 3**, tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/d78613717218a15e02801eebe92224059235158c). It repeats the same deployment with the same upstreams, and its variation is the **routing key**: the public path prefixes that pick each upstream are now `/inventory/` and `/builder/` instead of `/api/inventory/` and `/api/evaluate`.
 
 The domain is a simple PC builder, split into two services:
 
@@ -394,7 +394,7 @@ Each SRV line is one healthy replica: priority, weight, port, and target, for ex
 
 ### Repetition 3
 
-Repetition 3 is tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0) and was developed on the [`v3`](https://github.com/Reivajh06/kata5/tree/v3) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the routing key of each upstream. Its development can be followed through these commits:
+Repetition 3 is tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/d78613717218a15e02801eebe92224059235158c) and was developed on the [`v3`](https://github.com/Reivajh06/kata5/tree/v3) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the routing key of each upstream. Its development can be followed through these commits:
 
 | Commit | Third-repetition milestone |
 | --- | --- |
@@ -408,11 +408,11 @@ Repetition 3 is tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.
 | `370c6ca` | Configured NGINX dynamic upstreams through Consul DNS SRV |
 | `5c198be` | Added the frontend that shows which replica answers |
 | `c164d0c` | Added the service tests and the kata verification script |
-| `VARIATION_COMMIT` | **Variation:** changed the routing keys from `/api/inventory/` and `/api/evaluate` to `/inventory/` and `/builder/` in `nginx/nginx.conf`, `frontend/index.html`, and `scripts/verify.sh` |
+| `d786137` | **Variation:** changed the routing keys from `/api/inventory/` and `/api/evaluate` to `/inventory/` and `/builder/` in `nginx/nginx.conf`, `frontend/index.html`, and `scripts/verify.sh` |
 
 ### Repetition 2
 
-Repetition 2 is tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0) and was developed on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the public NGINX port. Its development can be followed through these commits:
+Repetition 2 is tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/661523f361816bfedf87b304f9d5e7ff801de220) and was developed on the [`v2`](https://github.com/Reivajh06/kata5/tree/v2) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the public NGINX port. Its development can be followed through these commits:
 
 | Commit | Second-repetition milestone |
 | --- | --- |
@@ -430,7 +430,7 @@ Repetition 2 is tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.
 
 ### Repetition 1
 
-Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0). Its development can be followed through these commits:
+Repetition 1 is tagged as [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/f00739356c5d0fbbcb3172b91591e34c35d464de). Its development can be followed through these commits:
 
 | Commit | First-repetition milestone |
 | --- | --- |
@@ -452,9 +452,9 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 
 | Repetition | Tag | Variation | Status |
 | :-: | :-: | --- | --- |
-| 1 | [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0) | — | ✅ Implemented and verified |
-| 2 | [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0) | Public port `8081` → `8082` | ✅ Implemented and verified |
-| 3 | [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0) | Routing keys `/api/inventory/`, `/api/evaluate` → `/inventory/`, `/builder/` | ✅ Implemented and verified |
+| 1 | [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/f00739356c5d0fbbcb3172b91591e34c35d464de) | — | ✅ Implemented and verified |
+| 2 | [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/661523f361816bfedf87b304f9d5e7ff801de220) | Public port `8081` → `8082` | ✅ Implemented and verified |
+| 3 | [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/d78613717218a15e02801eebe92224059235158c) | Routing keys `/api/inventory/`, `/api/evaluate` → `/inventory/`, `/builder/` | ✅ Implemented and verified |
 
 > [!IMPORTANT]
 > The assignment requires redoing the same deployment at least three times with the same upstreams, checking the distribution, the removal, and the addition of replicas in each repetition, and introducing only small variations.
