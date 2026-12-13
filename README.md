@@ -14,7 +14,7 @@ A Java PC builder split into two services, each running as a group of replicas t
 
 ![Tests](https://img.shields.io/badge/tests-13_passing-brightgreen?style=flat-square)
 ![Verification](https://img.shields.io/badge/verify.sh-all_checks_passing-brightgreen?style=flat-square)
-[![Repetition](https://img.shields.io/badge/repetition-2_of_3-orange?style=flat-square)](#repetition-history)
+[![Repetition](https://img.shields.io/badge/repetition-3_of_3-brightgreen?style=flat-square)](#repetition-history)
 
 [Quick start](#build-and-run) · [Architecture](#architecture-and-design-decisions) · [Verification](#verification-and-tests) · [Limitations](#current-scope-and-limitations)
 
@@ -40,7 +40,7 @@ A Java PC builder split into two services, each running as a group of replicas t
 NGINX is the single entry point. Each public route sends its requests to a different group of replicas, defined by its own `upstream` block. The replicas register themselves in **Consul** with an HTTP health check, and NGINX discovers them at runtime through Consul's **DNS SRV** records. When replicas are stopped or added, the distribution changes **without editing the configuration or reloading NGINX**, while the client keeps using the same URLs.
 
 > [!NOTE]
-> This README documents **repetition 2**, tagged as [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0). It repeats the same deployment with the same upstreams, and its variation is the **public port**: NGINX now listens on `8082` instead of `8081`.
+> This README documents **repetition 3**, tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0). It repeats the same deployment with the same upstreams, and its variation is the **routing key**: the public path prefixes that pick each upstream are now `/inventory/` and `/builder/` instead of `/api/inventory/` and `/api/evaluate`.
 
 The domain is a simple PC builder, split into two services:
 
@@ -125,11 +125,11 @@ This starts both services from the parent project (inventory on `5000`, builder 
 
 ## Routes, ports, and topology
 
-| Public route | NGINX upstream | Consul service | SRV query | Internal port | Replicas |
-| --- | :-: | :-: | --- | :-: | :-: |
-| `GET /api/inventory/catalog` | `inventory` | `inventory` | `_inventory._tcp.service.consul` | `5000` | 2 |
-| `POST /api/evaluate` | `builder` | `builder` | `_builder._tcp.service.consul` | `5001` | 2 |
-| `/` (static frontend) | — | — | — | — | — |
+| Public route | Routing key (`location`) | Path on the replica | NGINX upstream | Consul service | SRV query | Internal port | Replicas |
+| --- | --- | --- | :-: | :-: | --- | :-: | :-: |
+| `GET /inventory/catalog` | `/inventory/` | `/api/inventory/catalog` | `inventory` | `inventory` | `_inventory._tcp.service.consul` | `5000` | 2 |
+| `POST /builder/evaluate` | `/builder/` | `/api/evaluate` | `builder` | `builder` | `_builder._tcp.service.consul` | `5001` | 2 |
+| `/` (static frontend) | `/` | — | — | — | — | — | — |
 
 | Component | Port | Published on the host |
 | --- | :-: | :-: |
@@ -142,8 +142,8 @@ This starts both services from the parent project (inventory on `5000`, builder 
 ```mermaid
 flowchart LR
     Client["Browser / verify.sh"] -->|":8082"| NGINX
-    NGINX -->|"/api/inventory/"| Inv["inventory replicas"]
-    NGINX -->|"/api/evaluate"| Bld["builder replicas"]
+    NGINX -->|"/inventory/"| Inv["inventory replicas"]
+    NGINX -->|"/builder/"| Bld["builder replicas"]
     NGINX -. "DNS SRV queries (:8600)" .-> Consul[(Consul)]
     Inv -. "register + /health every 5 s" .-> Consul
     Bld -. "register + /health every 5 s" .-> Consul
@@ -191,6 +191,22 @@ Replicas may **hold** data, but they must not **own** mutable state. The catalog
 
 The [`Dockerfile`](Dockerfile) is built from the repository root with `--build-arg MODULE=<module>`, so Maven's reactor can also build the shared `components-service`. Compose builds it twice, once per service, and starts two replicas of each.
 
+### The routing key belongs to NGINX, not to the services
+
+The public prefix that picks an upstream is decoupled from the path each service serves. A `location` matches the public prefix, and the URI in its `proxy_pass` replaces that prefix with the service's own path:
+
+```nginx
+location /inventory/ {
+    proxy_pass http://inventory/api/inventory/;   # /inventory/catalog -> /api/inventory/catalog
+}
+
+location /builder/ {
+    proxy_pass http://builder/api/;               # /builder/evaluate  -> /api/evaluate
+}
+```
+
+Changing the routing key therefore only touches `nginx.conf` and its clients (the frontend and `verify.sh`); the services, their tests, and their Consul registration stay the same.
+
 ### Self-registration over static configuration
 
 Each replica registers itself through the Consul agent's HTTP API. Adding a replica is therefore just `--scale`: a new container announces itself, with nothing to edit in Consul or NGINX.
@@ -211,8 +227,8 @@ sequenceDiagram
     end
     N->>C: SRV _inventory._tcp.service.consul (cached ≤ 5 s)
     C-->>N: healthy replicas (IP and port)
-    U->>N: GET /api/inventory/catalog
-    N->>R: proxied request (round-robin)
+    U->>N: GET /inventory/catalog
+    N->>R: GET /api/inventory/catalog (round-robin)
     R-->>U: response with X-Node
 ```
 
@@ -230,7 +246,7 @@ sequenceDiagram
    ```
 
    Because the `service=` value contains dots, NGINX queries `_inventory._tcp.service.consul` literally, which is the RFC 2782 format Consul uses to publish healthy instances. `valid=5s` caps how long NGINX caches the answer.
-4. **Routing.** Each `location` sends its path to its own upstream, and NGINX balances requests within that upstream with round-robin.
+4. **Routing.** Each `location` matches its routing key (`/inventory/` or `/builder/`), rewrites it to the service's path, and sends the request to its own upstream, where NGINX balances requests with round-robin.
 5. **Fast failover.** `proxy_connect_timeout 1s` stops a request from hanging on a replica that has just died but is still in the DNS cache: NGINX gives up after 1 s and retries the next replica.
 
 > [!NOTE]
@@ -292,7 +308,7 @@ kata5/
 
 ### Automated tests
 
-`mvn test` was run on **7 December 2026** for this revision: **13 tests, 0 failures, 0 errors**.
+`mvn test` was run on **13 December 2026** for this revision: **13 tests, 0 failures, 0 errors**.
 
 | Test suite | Tests | Main checks |
 | --- | :-: | --- |
@@ -311,36 +327,36 @@ The service tests start a real Javalin server on a free port and call it over HT
 2. **Removal:** stops an inventory replica and waits until it stops receiving traffic. Its route keeps answering with the healthy replicas, and the builder route is still served by its own group.
 3. **Addition:** creates a brand new inventory replica and waits until it starts receiving requests, without touching NGINX.
 
-Output recorded on **7 December 2026**:
+Output recorded on **13 December 2026**:
 
 ```text
 == 1. Distribution (12 requests per route)
-            6 inventory-08e37aab0288
-            6 inventory-f86b27aa7e82
+            6 inventory-00bc72ec9f10
+            6 inventory-9222afd6830e
 PASS  inventory: 2 replicas, all requests answered, same result on every replica
-            6 builder-007bdc3b972d
-            6 builder-048320caf4cf
+            6 builder-424d4cf226ab
+            6 builder-c770418adcc5
 PASS  builder: 2 replicas, all requests answered, same result on every replica
 == 2. Stopping an inventory replica
-      stopped inventory-08e37aab0288
-      traffic moved off inventory-08e37aab0288 after 3s
-           12 inventory-f86b27aa7e82
+      stopped inventory-00bc72ec9f10
+      traffic moved off inventory-00bc72ec9f10 after 4s
+           12 inventory-9222afd6830e
 PASS  inventory: 1 replicas, all requests answered, same result on every replica
-            6 builder-007bdc3b972d
-            6 builder-048320caf4cf
+            6 builder-424d4cf226ab
+            6 builder-c770418adcc5
 PASS  builder: 2 replicas, all requests answered, same result on every replica
 == 3. Adding a new inventory replica
-      new replica receiving requests after 4s
-            6 inventory-351ebaded735
-            6 inventory-f86b27aa7e82
+      new replica receiving requests after 5s
+            6 inventory-9222afd6830e
+            6 inventory-a5b3b7d4e547
 PASS  inventory: 2 replicas, all requests answered, same result on every replica
 == All checks passed
 ```
 
-| Change | Repetition 1 | Repetition 2 | Why |
-| --- | :-: | :-: | --- |
-| Replica stopped | 2 s | 3 s | The replica deregisters on shutdown. While NGINX still has it cached, `proxy_connect_timeout 1s` sends requests to the other replica, so none fail. |
-| Replica added | 9 s | 4 s | Container startup, the first passing health check, and the DNS cache expiring (`valid=5s`). The time depends on where the new replica lands in the 5 s health check and DNS cache cycles, so it varies between runs, up to about 10 s. |
+| Change | Repetition 1 | Repetition 2 | Repetition 3 | Why |
+| --- | :-: | :-: | :-: | --- |
+| Replica stopped | 2 s | 3 s | 4 s | The replica deregisters on shutdown. While NGINX still has it cached, `proxy_connect_timeout 1s` sends requests to the other replica, so none fail. |
+| Replica added | 9 s | 4 s | 5 s | Container startup, the first passing health check, and the DNS cache expiring (`valid=5s`). The time depends on where the new replica lands in the 5 s health check and DNS cache cycles, so it varies between runs, up to about 10 s. |
 
 ### Visual verification
 
@@ -353,8 +369,8 @@ The frontend at http://localhost:8082 shows, for each service, a bar split by re
 
 ```shell
 # Distribution: which replica answered each request
-for i in $(seq 10); do curl -s -D - -o /dev/null localhost:8082/api/inventory/catalog | grep -i x-node; done | sort | uniq -c
-for i in $(seq 10); do curl -s -D - -o /dev/null -X POST --data '[]' localhost:8082/api/evaluate | grep -i x-node; done | sort | uniq -c
+for i in $(seq 10); do curl -s -D - -o /dev/null localhost:8082/inventory/catalog | grep -i x-node; done | sort | uniq -c
+for i in $(seq 10); do curl -s -D - -o /dev/null -X POST --data '[]' localhost:8082/builder/evaluate | grep -i x-node; done | sort | uniq -c
 
 # Removal: stop a replica and repeat the loops
 docker compose ps inventory
@@ -375,6 +391,24 @@ Each SRV line is one healthy replica: priority, weight, port, and target, for ex
 <p align="right"><a href="#kata-5--load-balancing-with-nginx-and-consul">↑ Back to top</a></p>
 
 ## Repetition history
+
+### Repetition 3
+
+Repetition 3 is tagged as [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0) and was developed on the [`v3`](https://github.com/Reivajh06/kata5/tree/v3) branch. It rebuilds the same deployment with the same upstreams, starting from an empty project, and adds one variation: the routing key of each upstream. Its development can be followed through these commits:
+
+| Commit | Third-repetition milestone |
+| --- | --- |
+| `060e969` | Cleared the project to rebuild the deployment from scratch |
+| `ec5c7f1` | Defined the parent POM and the module structure |
+| `d5248ea` | Added the PC component domain model and sample inventory |
+| `ab4130f` | Created the shared Javalin service base with health check, `X-Node` header, and Consul registration |
+| `c5727d6` | Implemented the inventory service catalog endpoint |
+| `0d489ec` | Implemented the builder service evaluate endpoint |
+| `6ffafc0` | Added the Docker image and the Compose deployment with Consul |
+| `370c6ca` | Configured NGINX dynamic upstreams through Consul DNS SRV |
+| `5c198be` | Added the frontend that shows which replica answers |
+| `c164d0c` | Added the service tests and the kata verification script |
+| `VARIATION_COMMIT` | **Variation:** changed the routing keys from `/api/inventory/` and `/api/evaluate` to `/inventory/` and `/builder/` in `nginx/nginx.conf`, `frontend/index.html`, and `scripts/verify.sh` |
 
 ### Repetition 2
 
@@ -420,9 +454,7 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 | :-: | :-: | --- | --- |
 | 1 | [`v1.0.0`](https://github.com/Reivajh06/kata5/tree/v1.0.0) | — | ✅ Implemented and verified |
 | 2 | [`v2.0.0`](https://github.com/Reivajh06/kata5/tree/v2.0.0) | Public port `8081` → `8082` | ✅ Implemented and verified |
-| 3 | — | Pending | ⏳ Pending |
-
-Planned variation for repetition 3, keeping the same upstreams: replica identifiers (`NODE_ID`).
+| 3 | [`v3.0.0`](https://github.com/Reivajh06/kata5/tree/v3.0.0) | Routing keys `/api/inventory/`, `/api/evaluate` → `/inventory/`, `/builder/` | ✅ Implemented and verified |
 
 > [!IMPORTANT]
 > The assignment requires redoing the same deployment at least three times with the same upstreams, checking the distribution, the removal, and the addition of replicas in each repetition, and introducing only small variations.
@@ -444,7 +476,7 @@ Planned variation for repetition 3, keeping the same upstreams: replica identifi
 - **Consul in development mode:** Consul runs with `-dev` (a single node without persistence). That is enough for the kata, but not for production.
 - **Incompatibilities not filtered by the build:** the builder returns every component's incompatibility list, whether or not the other component is in the build. The frontend sorts them into "conflicts in your build" and "avoid adding".
 - **Minimal input validation, by design:** malformed JSON returns `400`, but valid JSON with incomplete components (`[{}]`, `[null]`) or with two components of the same name returns `500`. There is no further validation because:
-  - The only clients of `/api/evaluate` are the frontend and `scripts/verify.sh`, and both send components exactly as they come from the catalog, each one at most once. Those cases do not happen in the submitted system.
+  - The only clients of `/builder/evaluate` are the frontend and `scripts/verify.sh`, and both send components exactly as they come from the catalog, each one at most once. Those cases do not happen in the submitted system.
   - It does not affect the kata's goal: NGINX does not retry on a `500` (`proxy_next_upstream` only reacts to connection errors and timeouts), so a bad request neither spreads to other replicas nor makes a healthy replica look down.
   - The domain is only the pretext for the load balancing, and the effort went into NGINX and Consul.
 
@@ -460,7 +492,7 @@ Planned variation for repetition 3, keeping the same upstreams: replica identifi
 
 The video should cover:
 
-- [ ] Routing by path compared with distribution inside each upstream
+- [ ] Routing by path (the routing key) compared with distribution inside each upstream
 - [ ] How a replica registers itself in Consul and how its `/health` check works
 - [ ] The NGINX `zone`, `resolver`, and `server ... service= resolve` configuration
 - [ ] The SRV records Consul returns for each service

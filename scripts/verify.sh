@@ -19,9 +19,9 @@ hit() {
 	local route=$1 out node
 	for _ in $(seq "$REQUESTS"); do
 		if [ "$route" = inventory ]; then
-			out=$(curl -s -m 5 -i "$BASE/api/inventory/catalog" || true)
+			out=$(curl -s -m 5 -i "$BASE/inventory/catalog" || true)
 		else
-			out=$(curl -s -m 5 -i -X POST -H 'Content-Type: application/json' --data "$BUILD" "$BASE/api/evaluate" || true)
+			out=$(curl -s -m 5 -i -X POST -H 'Content-Type: application/json' --data "$BUILD" "$BASE/builder/evaluate" || true)
 		fi
 		node=$(printf '%s' "$out" | grep -i '^x-node:' | awk '{print $2}' | tr -d '\r' || true)
 		echo "${node:-NONE} $(printf '%s' "$out" | sed '1,/^\r$/d' | cksum | cut -d' ' -f1)"
@@ -53,7 +53,7 @@ wait_until() {
 }
 
 curl -s -m 5 -o /dev/null "$BASE/" || fail "nothing answers on $BASE: start the stack with 'docker compose up -d --build'"
-BUILD=$(curl -s "$BASE/api/inventory/catalog" | tr -d '\n') # the whole catalog as the build to evaluate
+BUILD=$(curl -s "$BASE/inventory/catalog" | tr -d '\n') # the whole catalog as the build to evaluate
 
 echo "== 1. Distribution ($REQUESTS requests per route)"
 check inventory 2

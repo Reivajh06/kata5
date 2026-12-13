@@ -120,13 +120,13 @@
     <section aria-labelledby="who">
       <h2 id="who">Who answered</h2>
       <div class="service" data-service="inventory">
-        <div class="service-name">Inventory<small>/api/inventory</small></div>
+        <div class="service-name">Inventory<small>/inventory</small></div>
         <div class="bar" role="img" aria-label="No inventory requests yet"></div>
         <button class="burst" data-burst="inventory">Send 10 requests</button>
         <div class="legend"></div>
       </div>
       <div class="service" data-service="builder">
-        <div class="service-name">Builder<small>/api/evaluate</small></div>
+        <div class="service-name">Builder<small>/builder</small></div>
         <div class="bar" role="img" aria-label="No builder requests yet"></div>
         <button class="burst" data-burst="builder">Send 10 requests</button>
         <div class="legend"></div>
@@ -244,7 +244,7 @@ function renderBar(service) {
 
 async function loadCatalog() {
   try {
-    state.catalog = await call("inventory", "GET", "/api/inventory/catalog");
+    state.catalog = await call("inventory", "GET", "/inventory/catalog");
     renderCatalog();
   } catch (error) {
     $("#catalog").replaceChildren(el("div", { className: "note error", textContent: `Couldn't load the catalog: ${error.message}` }));
@@ -303,7 +303,7 @@ function renderPicked() {
 async function evaluate() {
   const id = ++state.evaluation;
   try {
-    const result = await call("builder", "POST", "/api/evaluate", [...state.build.values()]);
+    const result = await call("builder", "POST", "/builder/evaluate", [...state.build.values()]);
     if (id === state.evaluation) renderAnalysis(result);
   } catch (error) {
     if (id === state.evaluation)
@@ -336,8 +336,8 @@ function note(kind, title, items) {
 async function burst(service, button) {
   button.disabled = true;
   const send = service === "inventory"
-    ? () => call("inventory", "GET", "/api/inventory/catalog")
-    : () => call("builder", "POST", "/api/evaluate", [...state.build.values()]);
+    ? () => call("inventory", "GET", "/inventory/catalog")
+    : () => call("builder", "POST", "/builder/evaluate", [...state.build.values()]);
   // sequential, so round-robin is easy to see in the trace
   for (let i = 0; i < 10; i++) await send().catch(() => {});
   button.disabled = false;
