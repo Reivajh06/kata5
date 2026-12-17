@@ -13,7 +13,7 @@
     <dependencies>
         <dependency>
             <groupId>org.reivajh06</groupId>
-            <artifactId>components-service</artifactId>
+            <artifactId>components-library</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
     </dependencies>

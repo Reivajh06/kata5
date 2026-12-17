@@ -487,19 +487,6 @@ Each finished repetition is marked with a tag. Open a tag to browse the code exa
 
 ## Explanatory video
 
-> [!WARNING]
-> **Video link: pending publication.** The assignment requires a video of no more than **7 minutes**, and its link must be added here before final submission.
-
-The video should cover:
-
-- [ ] Routing by path (the routing key) compared with distribution inside each upstream
-- [ ] How a replica registers itself in Consul and how its `/health` check works
-- [ ] The NGINX `zone`, `resolver`, and `server ... service= resolve` configuration
-- [ ] The SRV records Consul returns for each service
-- [ ] The distribution between replicas, using `X-Node`
-- [ ] Stopping a replica: its route keeps answering and the other route is unaffected
-- [ ] Adding a replica while NGINX is running
-- [ ] Why changes take seconds to show up (health check interval and DNS cache)
-- [ ] The repetition process
+[video link](https://youtu.be/1pH4GXmPk8c)
 
 <p align="right"><a href="#kata-5--load-balancing-with-nginx-and-consul">↑ Back to top</a></p>
